@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Daily Task</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#2f6fd6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+  :root { --blue:#2f6fd6; --ink:#1d2533; --muted:#667085; --line:#e3e8f0; --bg:#f4f7fc; --card:#fff; --green:#22a06b; --amber:#c27c0e; --red:#d1453b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); font-size:18px; line-height:1.45; }
+  header { background:var(--blue); color:#fff; padding:calc(14px + env(safe-area-inset-top)) 18px 14px; display:flex; align-items:center; gap:10px; }
+  header h1 { font-size:21px; margin:0; flex:1; }
+  header button { background:none; border:0; color:#fff; font-size:22px; padding:4px 8px; }
+  nav { display:flex; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:2; }
+  nav button { flex:1; border:0; background:none; padding:14px 0; font-size:17px; color:var(--muted); border-bottom:3px solid transparent; }
+  nav button.on { color:var(--blue); border-bottom-color:var(--blue); font-weight:600; }
+  main { max-width:760px; margin:0 auto; padding:16px 14px 120px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; margin-bottom:14px; }
+  .chip { display:inline-block; font-size:14px; font-weight:600; padding:3px 10px; border-radius:20px; background:#e9f0ff; color:var(--blue); margin-right:6px; }
+  .chip.English { background:#fdeee4; color:#b4541a; } .chip.Science { background:#e3f6ec; color:#17794f; } .chip.Maths { background:#e9f0ff; color:var(--blue); }
+  h2 { font-size:23px; margin:10px 0 4px; } h3 { margin:6px 0; }
+  .muted { color:var(--muted); font-size:16px; }
+  .q { border-top:1px solid var(--line); padding:14px 0 6px; }
+  .q .qn { font-weight:700; color:var(--blue); margin-right:6px; }
+  .q .mk { float:right; font-size:14px; color:var(--muted); }
+  .q p { margin:0 0 6px; }
+  ol.parts { list-style:none; padding-left:6px; margin:4px 0; } ol.parts li { margin:4px 0; }
+  .story { background:#fbf8ef; border:1px solid #efe5c8; border-radius:12px; padding:12px 14px; margin:10px 0; font-size:17px; }
+  .story .pn { color:var(--amber); font-weight:700; font-size:14px; } .story .note { font-style:italic; color:var(--muted); font-size:15px; }
+  table.t { border-collapse:collapse; margin:8px 0; font-size:16px; } table.t td, table.t th { border:1px solid #c9d2e0; padding:5px 10px; text-align:center; } table.t th { background:#f0f4fa; }
+  .chain { font-weight:600; font-size:18px; background:#f0f7f2; padding:8px 12px; border-radius:10px; display:inline-block; }
+  svg.fig { max-width:100%; height:auto; display:block; margin:8px 0; }
+  .btn { display:block; width:100%; border:0; border-radius:14px; padding:16px; font-size:19px; font-weight:700; background:var(--blue); color:#fff; margin-top:10px; }
+  .btn.alt { background:#e9f0ff; color:var(--blue); } .btn.green { background:var(--green); } .btn:disabled { opacity:.5; }
+  .row { display:flex; gap:10px; } .row .btn { flex:1; }
+  .thumbs { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:8px; margin-top:12px; }
+  .thumbs div { position:relative; } .thumbs img { width:100%; height:110px; object-fit:cover; border-radius:10px; border:1px solid var(--line); }
+  .thumbs button { position:absolute; top:4px; right:4px; border:0; border-radius:50%; width:28px; height:28px; background:rgba(0,0,0,.6); color:#fff; font-size:16px; }
+  .bar { height:10px; background:#e3e8f0; border-radius:6px; overflow:hidden; margin-top:12px; } .bar i { display:block; height:100%; width:0; background:var(--green); transition:width .3s; }
+  .big { font-size:46px; font-weight:800; margin:4px 0; } .center { text-align:center; }
+  .item { display:flex; align-items:center; gap:12px; padding:14px 4px; border-top:1px solid var(--line); cursor:pointer; }
+  .item:first-child { border-top:0; } .item .sc { margin-left:auto; font-weight:700; white-space:nowrap; }
+  .wait { color:var(--amber); font-weight:600; font-size:15px; }
+  .fb { border-top:1px solid var(--line); padding:10px 0; } .fb b { color:var(--blue); } .ok { color:var(--green); font-weight:700; } .no { color:var(--red); font-weight:700; }
+  .err { background:#fdecea; color:#8a1f17; border-radius:12px; padding:12px 14px; margin-bottom:12px; font-size:16px; }
+  .hidden { display:none !important; }
+  a { color:var(--blue); }
+</style>
+</head>
+<body>
+<header><h1>My Daily Task</h1><button id="gear" aria-label="Settings">⚙︎</button></header>
+<nav><button data-tab="today" class="on">Today</button><button data-tab="marks">My marks</button></nav>
+<main id="main"><div class="card center muted">Loading…</div></main>
+
+<input type="file" id="pick" accept="image/*" multiple class="hidden">
+<input type="file" id="cam" accept="image/*" capture="environment" class="hidden">
+
+<script>
+const S = {
+  url: localStorage.getItem('hw_url') || '',
+  code: localStorage.getItem('hw_code') || '',
+  data: null, tab: 'today', photos: [], uploadFor: null, view: null
+};
+(function readSetupLink() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('s') && h.get('k')) {
+    S.url = h.get('s'); S.code = h.get('k');
+    localStorage.setItem('hw_url', S.url); localStorage.setItem('hw_code', S.code);
+    history.replaceState(null, '', location.pathname);
+  }
+})();
+const $ = s => document.querySelector(s);
+const main = $('#main');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const localDay = d => { const x = new Date(d); return x.getFullYear() + '-' + (x.getMonth()+1) + '-' + x.getDate(); };
+
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.view = null; render(); });
+$('#gear').onclick = () => { S.tab = 'settings'; render(); };
+
+async function load() {
+  if (!S.url || !S.code) { render(); return; }
+  try {
+    const r = await fetch(S.url + (S.url.includes('?') ? '&' : '?') + 'code=' + encodeURIComponent(S.code) + '&t=' + Date.now());
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error === 'wrong_code' ? 'The setup link is not right. Ask Appa to send it again.' : 'The server said no.');
+    j.tasks.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
+    S.data = j; S.err = null;
+  } catch (e) { S.err = e.message.includes('setup') ? e.message : 'Could not connect. Check the internet and pull down to try again.'; }
+  render();
+}
+
+function resultFor(id) { return (S.data.results || []).find(r => r.task === id); }
+function subFor(id) { return (S.data.submissions || {})[id]; }
+
+function currentTask() {
+  const tasks = S.data.tasks;
+  const next = tasks.find(t => !subFor(t.id));
+  if (!next) return { none: true };
+  const lastDays = tasks.filter(t => subFor(t.id)).map(t => localDay(subFor(t.id).last));
+  const doneToday = lastDays.includes(localDay(Date.now()));
+  return { task: next, doneToday };
+}
+
+function render() {
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
+  if (S.tab === 'settings') return renderSettings();
+  if (!S.url || !S.code) {
+    main.innerHTML = `<div class="card center"><h2>Hello! 👋</h2><p>This app needs a setup link from Appa.</p><p class="muted">Ask Appa to send the link on WhatsApp, then open it on this tablet.</p><p class="muted"><a href="setup.html">Setup for parents</a></p></div>`;
+    return;
+  }
+  if (S.err) { main.innerHTML = `<div class="err">${esc(S.err)}</div><button class="btn alt" onclick="reload()">Try again</button>`; return; }
+  if (!S.data) { main.innerHTML = '<div class="card center muted">Loading…</div>'; return; }
+  if (S.tab === 'marks') return S.view ? renderResult(S.view) : renderMarks();
+  renderToday();
+}
+
+function taskHtml(t) {
+  return `<span class="chip ${esc(t.subject)}">${esc(t.subject)}</span><span class="chip" style="background:#f1f3f7;color:#475467">${t.marks} marks</span>
+    <h2>${esc(t.title)}</h2>${t.intro_html || ''}
+    ${t.questions.map(q => `<div class="q"><span class="mk">${q.marks} marks</span><span class="qn">${esc(q.n)}</span>${q.html}</div>`).join('')}`;
+}
+
+function renderToday() {
+  const c = currentTask();
+  if (c.none) { main.innerHTML = `<div class="card center"><div class="big">🎉</div><h2>All tasks done!</h2><p class="muted">New tasks will appear here soon.</p></div>`; return; }
+  if (c.doneToday) {
+    main.innerHTML = `<div class="card center"><div class="big">⭐</div><h2>Great work today!</h2><p>Your answers are sent. Your next task opens tomorrow.</p><p class="muted">Check <b>My marks</b> to see your score once it is marked.</p></div>`;
+    return;
+  }
+  const t = c.task;
+  main.innerHTML = `<div class="card">${taskHtml(t)}</div>
+    <div class="card"><h3>When you have finished</h3>
+    <p class="muted">Write your answers in your notebook. Then take a clear photo of each page and send them.</p>
+    <div id="up"></div></div>`;
+  S.uploadFor = t.id; drawUploader();
+}
+
+function drawUploader() {
+  const box = $('#up'); if (!box) return;
+  box.innerHTML = `<div class="row"><button class="btn alt" id="bcam">📷 Take photo</button><button class="btn alt" id="bpick">🖼️ Choose photos</button></div>
+    <div class="thumbs">${S.photos.map((p, i) => `<div><img src="${p.url}"><button data-i="${i}" aria-label="Remove">×</button></div>`).join('')}</div>
+    <button class="btn green" id="bsend" ${S.photos.length ? '' : 'disabled'}>Send ${S.photos.length || ''} photo${S.photos.length === 1 ? '' : 's'}</button>
+    <div class="bar hidden" id="bar"><i></i></div><p class="muted center hidden" id="msg"></p>`;
+  $('#bcam').onclick = () => $('#cam').click();
+  $('#bpick').onclick = () => $('#pick').click();
+  box.querySelectorAll('.thumbs button').forEach(b => b.onclick = () => { URL.revokeObjectURL(S.photos[b.dataset.i].url); S.photos.splice(b.dataset.i, 1); drawUploader(); });
+  $('#bsend').onclick = send;
+}
+['pick', 'cam'].forEach(id => $('#' + id).onchange = e => {
+  for (const f of e.target.files) if (f.type.startsWith('image/')) S.photos.push({ file: f, url: URL.createObjectURL(f) });
+  e.target.value = ''; drawUploader();
+});
+
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 1800, k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      res(c.toDataURL('image/jpeg', 0.82).split(',')[1]);
+    };
+    img.onerror = () => rej(new Error('That photo could not be opened.'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+async function send() {
+  const id = S.uploadFor, n = S.photos.length; if (!n) return;
+  const start = (subFor(id)?.photos || 0);
+  $('#bsend').disabled = true; $('#bcam').disabled = true; $('#bpick').disabled = true;
+  $('#bar').classList.remove('hidden'); const msg = $('#msg'); msg.classList.remove('hidden');
+  try {
+    for (let i = 0; i < n; i++) {
+      msg.textContent = `Sending photo ${i + 1} of ${n}…`;
+      const data = await shrink(S.photos[i].file);
+      const r = await fetch(S.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ code: S.code, taskId: id, page: start + i + 1, data }) });
+      const j = await r.json();
+      if (!j.ok) throw new Error('The server did not save photo ' + (i + 1) + '.');
+      $('#bar i').style.width = ((i + 1) / n * 100) + '%';
+    }
+    S.photos.forEach(p => URL.revokeObjectURL(p.url)); S.photos = [];
+    main.innerHTML = `<div class="card center"><div class="big">✅</div><h2>Sent!</h2><p>Well done. Your answers will be marked tonight.</p></div>`;
+    setTimeout(load, 2500);
+  } catch (e) {
+    msg.textContent = (e.message || 'Sending failed') + ' Please try again.';
+    $('#bsend').disabled = false; $('#bcam').disabled = false; $('#bpick').disabled = false;
+  }
+}
+
+function renderMarks() {
+  const done = S.data.tasks.filter(t => subFor(t.id));
+  if (!done.length) { main.innerHTML = `<div class="card center muted">Your marks will show here after you send your first task.</div>`; return; }
+  const got = done.map(t => resultFor(t.id)).filter(Boolean);
+  const tot = got.reduce((a, r) => a + (+r.score || 0), 0), out = got.reduce((a, r) => a + (+r.total || 0), 0);
+  main.innerHTML = (out ? `<div class="card center"><div class="muted">All marked tasks</div><div class="big">${tot} / ${out}</div><div class="muted">${Math.round(tot / out * 100)}%</div></div>` : '') +
+    `<div class="card">${done.slice().reverse().map(t => {
+      const r = resultFor(t.id);
+      return `<div class="item" data-id="${t.id}"><span class="chip ${esc(t.subject)}">${esc(t.subject)}</span><span>${esc(t.title)}</span>
+        <span class="sc">${r ? `${r.score} / ${r.total}` : '<span class="wait">Waiting to be marked</span>'}</span></div>`;
+    }).join('')}</div>`;
+  main.querySelectorAll('.item').forEach(el => el.onclick = () => { S.view = el.dataset.id; render(); });
+}
+
+function renderResult(id) {
+  const t = S.data.tasks.find(x => x.id === id), r = resultFor(id), s = subFor(id);
+  let h = `<button class="btn alt" style="margin:0 0 12px" onclick="S.view=null;render()">← Back</button>`;
+  if (r) {
+    const pct = r.total ? r.score / r.total : 0, stars = pct >= .9 ? '⭐⭐⭐' : pct >= .7 ? '⭐⭐' : pct >= .4 ? '⭐' : '💪';
+    h += `<div class="card center"><span class="chip ${esc(t.subject)}">${esc(t.subject)}</span><h2>${esc(t.title)}</h2><div class="big">${r.score} / ${r.total}</div><div style="font-size:30px">${stars}</div>
+      ${r.summary ? `<p>${esc(r.summary)}</p>` : ''}</div>
+      <div class="card"><h3>Question by question</h3>${(r.questions || []).map(q => `<div class="fb"><b>${esc(q.n)}</b> <span class="${q.marks >= q.of ? 'ok' : 'no'}">${q.marks} / ${q.of}</span><br>${esc(q.comment || '')}</div>`).join('')}</div>
+      ${(r.to_practise || []).length ? `<div class="card"><h3>To practise</h3><ul>${r.to_practise.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+      <p class="muted center">Marked by ${esc(r.marked_by || 'Claude')}${r.marked_at ? ' on ' + new Date(r.marked_at).toLocaleDateString() : ''}</p>`;
+  } else {
+    h += `<div class="card"><span class="chip ${esc(t.subject)}">${esc(t.subject)}</span><h2>${esc(t.title)}</h2>
+      <p class="wait">Waiting to be marked.</p><p class="muted">${s.photos} photo${s.photos === 1 ? '' : 's'} sent. Forgot a page? Add it here.</p><div id="up"></div></div>
+      <div class="card">${taskHtml(t)}</div>`;
+  }
+  main.innerHTML = h;
+  if (!r) { S.uploadFor = id; drawUploader(); }
+}
+
+function renderSettings() {
+  main.innerHTML = `<div class="card"><h2>Settings</h2>
+    <p>${S.url ? '✅ This device is connected.' : 'This device is not set up yet.'}</p>
+    <button class="btn alt" onclick="location.href='setup.html'">Parent setup</button>
+    ${S.url ? `<button class="btn alt" onclick="reload()">Refresh tasks</button>` : ''}
+    <button class="btn alt" onclick="S.tab='today';render()">Back</button></div>`;
+}
+function reload() { S.data = null; S.err = null; render(); load(); }
+let pullY = null;
+addEventListener('touchstart', e => { pullY = scrollY === 0 ? e.touches[0].clientY : null; }, { passive: true });
+addEventListener('touchend', e => { if (pullY !== null && e.changedTouches[0].clientY - pullY > 120) reload(); pullY = null; }, { passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.data && !S.photos.length) load(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
+load();
+</script>
+</body>
+</html>

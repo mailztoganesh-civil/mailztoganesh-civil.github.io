@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Daily Task: parent setup</title>
+<link rel="icon" href="icon-192.png">
+<style>
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:#f4f7fc; color:#1d2533; font-size:17px; line-height:1.5; }
+  main { max-width:760px; margin:0 auto; padding:18px 14px 80px; }
+  h1 { font-size:24px; } h2 { font-size:19px; margin:0 0 8px; }
+  .card { background:#fff; border:1px solid #e3e8f0; border-radius:14px; padding:16px; margin-bottom:14px; }
+  ol li { margin:6px 0; }
+  .btn { display:inline-block; border:0; border-radius:12px; padding:12px 18px; font-size:17px; font-weight:600; background:#2f6fd6; color:#fff; margin:6px 6px 0 0; }
+  .btn.alt { background:#e9f0ff; color:#2f6fd6; }
+  input { width:100%; font-size:16px; padding:11px; border:1px solid #c9d2e0; border-radius:10px; margin:4px 0 10px; box-sizing:border-box; }
+  pre { background:#f6f8fb; border:1px solid #e3e8f0; border-radius:10px; padding:10px; max-height:180px; overflow:auto; font-size:12px; }
+  .muted { color:#667085; font-size:15px; } .ok { color:#17794f; font-weight:600; } .bad { color:#b42318; font-weight:600; }
+  code { background:#f0f3f8; padding:1px 5px; border-radius:5px; }
+</style>
+</head>
+<body>
+<main>
+<h1>My Daily Task: parent setup</h1>
+<p class="muted">Do this once. It connects the app to the <b>Homework App</b> folder in your Google Drive, where your son's photos are saved.</p>
+
+<div class="card">
+  <h2>Step 1. Add the small server to your Google account</h2>
+  <ol>
+    <li>Tap <b>Copy server code</b> below.</li>
+    <li>Open <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> signed in to the Google account that owns the Homework App folder. On an iPad, use Safari's <b>Request Desktop Website</b>.</li>
+    <li>Delete what is in the editor, paste the code, and tap the save icon. Name the project <code>Homework App Server</code>.</li>
+    <li>Tap <b>Deploy → New deployment</b>. Choose type <b>Web app</b>. Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>. Tap <b>Deploy</b>.</li>
+    <li>Google asks you to authorise it. Pick your account. Google warns that it hasn't verified the app, because you wrote it yourself: tap <b>Advanced</b>, then <b>Go to Homework App Server</b>, then <b>Allow</b>. It can only reach your Drive as you.</li>
+    <li>Copy the <b>Web app URL</b> (it ends in <code>/exec</code>).</li>
+  </ol>
+  <button class="btn" id="copycode">Copy server code</button>
+  <details><summary class="muted">Show the code</summary><pre id="code">Loading…</pre></details>
+</div>
+
+<div class="card">
+  <h2>Step 2. Connect the app</h2>
+  <label>Web app URL<input id="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+  <label>Access code (Claude sent you this)<input id="k" autocomplete="off"></label>
+  <button class="btn" id="test">Test connection</button>
+  <p id="res"></p>
+</div>
+
+<div class="card" id="share" hidden>
+  <h2>Step 3. Put it on your son's tablet</h2>
+  <p>Send this link to the tablet, for example on WhatsApp. When he opens it, the app is set up. Then use the browser menu: <b>Add to Home screen</b> (Android: ⋮ menu; iPad: Share button).</p>
+  <p class="muted">Anyone with this link can see the tasks and send photos to your folder, so send it only to family.</p>
+  <button class="btn" id="sharebtn">Share setup link</button>
+  <button class="btn alt" id="copylink">Copy link</button>
+  <button class="btn alt" id="usehere">Use on this device</button>
+</div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+let codeText = '';
+fetch('server-code.gs', { cache: 'no-store' }).then(r => r.text()).then(t => { codeText = t; $('#code').textContent = t; });
+async function copy(t, btn) {
+  try { await navigator.clipboard.writeText(t); } catch (e) {
+    const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove();
+  }
+  const o = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(() => btn.textContent = o, 1800);
+}
+$('#copycode').onclick = e => copy(codeText, e.target);
+$('#url').value = localStorage.getItem('hw_url') || '';
+$('#k').value = localStorage.getItem('hw_code') || '';
+const link = () => new URL('index.html', location.href).href + '#s=' + encodeURIComponent($('#url').value.trim()) + '&k=' + encodeURIComponent($('#k').value.trim());
+$('#test').onclick = async () => {
+  const u = $('#url').value.trim(), k = $('#k').value.trim(), res = $('#res');
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)) { res.innerHTML = '<span class="bad">That doesn\'t look like a Web app URL. It should start with https://script.google.com/macros/s/ and end with /exec.</span>'; return; }
+  res.textContent = 'Testing…';
+  try {
+    const j = await (await fetch(u + '?code=' + encodeURIComponent(k) + '&t=' + Date.now())).json();
+    if (!j.ok) { res.innerHTML = '<span class="bad">' + (j.error === 'wrong_code' ? 'The access code is wrong.' : 'The server answered with an error.') + '</span>'; return; }
+    res.innerHTML = `<span class="ok">Connected. ${j.tasks.length} tasks ready, ${Object.keys(j.submissions || {}).length} sent, ${j.results.length} marked.</span>`;
+    $('#share').hidden = false;
+  } catch (e) { res.innerHTML = '<span class="bad">Could not reach the server. Check that "Who has access" is set to Anyone, then deploy again.</span>'; }
+};
+$('#sharebtn').onclick = async e => {
+  if (navigator.share) { try { await navigator.share({ title: 'My Daily Task', text: 'Open this to set up your daily task app:', url: link() }); return; } catch (err) {} }
+  copy(link(), e.target);
+};
+$('#copylink').onclick = e => copy(link(), e.target);
+$('#usehere').onclick = () => { localStorage.setItem('hw_url', $('#url').value.trim()); localStorage.setItem('hw_code', $('#k').value.trim()); location.href = 'index.html'; };
+</script>
+</body>
+</html>
